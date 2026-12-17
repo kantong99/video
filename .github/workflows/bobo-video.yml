@@ -1,0 +1,50 @@
+name: Bobo video dengan suara
+
+# Dijalankan manual dari tab Actions > Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: 'Bahasa narasi: en (Inggris) atau id (Indonesia)'
+        required: true
+        type: choice
+        default: en
+        options:
+          - en
+          - id
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Render Bobo (${{ inputs.lang }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BOBO_LANG: ${{ inputs.lang }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install --quiet gtts numpy pillow
+
+      - name: Render video 3D dengan narasi
+        env:
+          OUT_DIR: ${{ github.workspace }}/out
+        run: python bobo/make_bobo_with_voice.py
+
+      - name: Upload hasil sebagai Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bobo-video-${{ inputs.lang }}
+          path: out/bobo_3d_with_voice_*.mp4
+          retention-days: 14
+          if-no-files-found: error
